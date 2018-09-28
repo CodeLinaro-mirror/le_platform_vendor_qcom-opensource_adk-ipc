@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 """
 Copyright (c) 2018, The Linux Foundation. All rights reserved.
@@ -85,7 +85,7 @@ from dbus import Double
 from dbus import ObjectPath
 from dbus import Signature
 from dbus import String
-from dbus import UTF8String
+#from dbus import UTF8String
 from dbus import Struct
 from dbus import Array,ByteArray
 from dbus import Dictionary as Dict
@@ -127,7 +127,7 @@ class dbus_monitor(object):
                    dict: iterate_dict,
                    dbus.String: str,
                    str: str,
-                   long: int,
+                   int: int,
                    bool: bool,
                    float:float,
                    int: int,
@@ -149,7 +149,7 @@ class dbus_monitor(object):
 
         def iterate_dict(input_list):
             new_dict = {}
-            for key, value in input_list.items():
+            for key, value in list(input_list.items()):
                 new_key = convert_item(key)
                 new_value = convert_item(value)
                 if new_key != "key" and new_value != "Null":
@@ -169,12 +169,13 @@ class dBusSignal(dbus.service.Object):
         self.arg2 = arg2
         self.arg3 = arg3
         self.event_timeout = event_timeout
+        self.data = dbus.Dictionary()
         try:
             DBusGMainLoop(set_as_default=True)
             self.session_bus = dbus.SessionBus()
             dbus.service.Object.__init__(self, self.session_bus, object_path)
         except KeyError:
-            print "Can't register the object-path handler for '/com/qualcomm/qti/adk1': there is already a handler - continue"
+            print("Can't register the object-path handler for '/com/qualcomm/qti/adk1': there is already a handler - continue")
 
     """
     @brief API to send the signal
@@ -201,13 +202,12 @@ class dBusSignal(dbus.service.Object):
     """
     @property
     def get_complex_arg(self):
-        data = dbus.Dictionary()
         if self.arg3.startswith('{'):
-            exec("""data=%s""" % self.arg3)
+            exec("""self.data=%s""" % self.arg3)
         else:
-            exec("""data={%s}""" % self.arg3)
+            exec("""self.data={%s}""" % self.arg3)
 
-        return(data)
+        return(self.data)
 
     """
     @brief Emit signal Message
@@ -223,7 +223,7 @@ class dBusSignal(dbus.service.Object):
     """
     @dbus.service.method('com.qualcomm.qti.adk.Events1')
     def emitMessage(self):
-        print "Message Emitter: arg1 -> %s, arg2 -> %s, and arg3 -> %s" % (self.arg1, self.arg2, self.get_complex_arg)
+        print("Message Emitter: arg1 -> %s, arg2 -> %s, and arg3 -> %s" % (self.arg1, self.arg2, self.get_complex_arg))
         self.Message(self.arg1, self.arg2, self.get_complex_arg)
         return 'Message emitted'
 
@@ -235,7 +235,7 @@ class dBusSignal(dbus.service.Object):
 
 if __name__ == '__main__':
     if len(sys.argv) < 3 or sys.argv[1] is '--h' or  sys.argv[1] is '--help' or sys.argv[1] is '-help' or  sys.argv[1] is '-h':
-        print """ADKIPC SEND TOOL(usage) - To Emit Message onto dBus
+        print("""ADKIPC SEND TOOL(usage) - To Emit Message onto dBus
         python /usr/bin/adkipc-send.py arg1(mandatory) arg2(mandatory) arg3(optional) -arg4(optional) -arg5(optional) -arg6(optional) arg7(optional)
         arg1: Manager name (example: connectivity, led, button etc)
         arg2: Command name (example: wifi.enable, led.pattern etc)
@@ -251,7 +251,7 @@ if __name__ == '__main__':
         python /usr/bin/adkipc-send.py connectivity wifi.enable
         python /usr/bin/adkipc-send.py connectivity wifi.disable -e
         python /usr/bin/adkipc-send.py connectivity wifi.enable -m
-        python /usr/bin/adkipc-send.py led led.pattern "{'pattern': String(1, variant_level=1)}" -m -t 10"""
+        python /usr/bin/adkipc-send.py led led.pattern "{'pattern': String(1, variant_level=1)}" -m -t 10""")
         sys.exit()
 
     from optparse import OptionParser
@@ -275,7 +275,7 @@ if __name__ == '__main__':
 
     def read_system_file(file=None):
         if file is None:
-            print "No file provided"
+            print("No file provided")
             ret = False
         else:
             if os.path.isfile(file):
@@ -283,19 +283,19 @@ if __name__ == '__main__':
                 ret = fd.readlines()
                 fd.close()
             else:
-                print "%s not a file" % file
+                print("%s not a file" % file)
                 ret = False
         return(ret)
 
     if options.export_dBus_session:
-        print "**** Setting the dBus session environment ****"
+        print("**** Setting the dBus session environment ****")
         dbus_env = read_system_file('/tmp/dbus-session')
         if dbus_env is not False:
             address = dbus_env[0].split('=',1)
             pid = dbus_env[1].split('=')
             os.putenv(address[0],address[1].strip('\n'));os.putenv(pid[0],pid[1].strip('\n'))
         else:
-            print "Error reading /tmp/dbus-session file"
+            print("Error reading /tmp/dbus-session file")
 
     if options.monitor:
         sig = dbus_monitor(timeout=options.monitor_timeout).setup()
@@ -307,17 +307,17 @@ if __name__ == '__main__':
         if ret_mon is not False:
             ret_dbus_mon = dbus_monitor().convert_to_python(ret_mon)
             if options.verbose:
-                print "**** Verbose Enabled ****"
-                print ret_dbus_mon
+                print("**** Verbose Enabled ****")
+                print(ret_dbus_mon)
             response_seq = 1
-            print "**** Message Response ****"
+            print("**** Message Response ****")
             for data in range(len(ret_dbus_mon)):
-                for key, value in ret_dbus_mon[data].iteritems():
+                for key, value in ret_dbus_mon[data].items():
                     if key is "args_list":
-                        print "Response(%s) on dBUS:-> %s" % (response_seq, value)
+                        print("Response(%s) on dBUS:-> %s" % (response_seq, value))
                         response_seq = response_seq + 1
         else:
-            print "Error reading dBus log"
+            print("Error reading dBus log")
     else:
         dBusSignal(args[0], args[1], arg3)()
 

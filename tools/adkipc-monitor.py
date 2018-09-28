@@ -67,7 +67,7 @@ try:
     import dbus
     import dbus.service
 except:
-    print "Install dbus-1-python.rpm"
+    print("Install dbus-1-python.rpm")
 try:
     import gobject
 except:
@@ -88,9 +88,9 @@ def default(abbr, val, defval):
         return ""
 
 def msgd_printer(m):
-    print m["TIME"], TYPE[m["type"]], default("S", m["serial"], 0), default("RS", m["reply_serial"], 0), default("NR", m["no_reply"], False), \
-        m["sender"], "->", m["destination"], default("AS", m["auto_start"], True), default("ERR", m["error_name"], None)
-    print "  ", m["path"], "%s.%s(%s) ((%s))" % (m["interface"], m["member"], ",".join(map(str, m["args_list"])), m["signature"])
+    print(m["TIME"], TYPE[m["type"]], default("S", m["serial"], 0), default("RS", m["reply_serial"], 0), default("NR", m["no_reply"], False), \
+        m["sender"], "->", m["destination"], default("AS", m["auto_start"], True), default("ERR", m["error_name"], None))
+    print("  ", m["path"], "%s.%s(%s) ((%s))" % (m["interface"], m["member"], ",".join(map(str, m["args_list"])), m["signature"]))
 
 class dBus_Monitor:
     class Output:
@@ -190,9 +190,9 @@ class dBus_Monitor:
             c = c + "}\n"
             try:
                 dump = eval(c)
-            except Exception, e:
-                print c
-                print e
+            except Exception as e:
+                print(c)
+                print(e)
             dump["TIME"] = time.time()
             return dump
 
@@ -202,16 +202,16 @@ class dBus_Monitor:
                 msgd = self.msgd_maker(msg)
                 self.out.msgd_handler(msgd)
             # exceptions in signal handlers are eaten by the bindings,
-            except Exception, e:
-                print e
+            except Exception as e:
+                print(e)
 
         def run_inner(self):
             loop = gobject.MainLoop()
             if options.timeout is not None:
-                print "Monitoring will stop in %s sec" % options.timeout
+                print("Monitoring will stop in %s sec" % options.timeout)
                 gobject.timeout_add(int(options.timeout) * 1000, quit, loop)
             else:
-                print "Press Ctrl-C to stop."
+                print("Press Ctrl-C to stop.")
             loop.run()
 
 
@@ -259,7 +259,7 @@ if __name__ == '__main__':
     elif options.read != None:
         input = dBus_Monitor.Reader(options.read, out)
     else:
-        print "Session dBus monitor"
+        print("Session dBus monitor")
         input = dBus_Monitor.Monitor("session", out)
 
     input.run()
