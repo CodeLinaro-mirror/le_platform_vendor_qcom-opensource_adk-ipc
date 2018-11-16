@@ -2,7 +2,6 @@
 
 """
 Copyright (c) 2018, The Linux Foundation. All rights reserved.
-
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
 met:
@@ -15,7 +14,6 @@ met:
     * Neither the name of The Linux Foundation nor the names of its
       contributors may be used to endorse or promote products derived
       from this software without specific prior written permission.
-
 THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
 WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
 MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
@@ -27,7 +25,6 @@ BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
 WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
 OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
 @file $File: LE.UM.1.3/adk/adk-ipc/tools/adkipc-send.py
 @ingroup
 @brief
@@ -42,28 +39,22 @@ It's capable of
 @b Usage
 $File: @file $File: LE.UM.1.3/adk/adk-ipc/tools/adkipc-send.py
 Example:
-python /usr/bin/adkipc-send.py arg1(mandatory) arg2(mandatory) arg3(optional) -arg4(optional) -arg5(optional) -arg6(optional)
-              arg1: Manager name (example: connectivity, led, button etc)
-              arg2: Command name (example: wifi.enable, led.pattern etc)
-              arg3: Command Key:Value pair (example: 'ssid':"String('Null', variant_level=1)",
-                                             'password':"String('Null', variant_level=1)",
-                                             'auth':"String('Null', variant_level=1)")
-              arg4: (-m)dBus monitor (example: -m option will enable the dBus monitoring (default set for 5sec)
-              arg5: (-t)dBus monitor timeout (example: -t option will override the dBus monitoring time)
-              arg6: (-e)export dBus session (example: -e option will run export $(cat /tmp/dbus-session))
-              arg7: (-v)verbose (example: -v option to show full dBus monitor log)
-              Note: Make sure you export dbus session (export $(cat /tmp/dbus-session)) before emitting any message or use -e option.
+python /usr/bin/adkipc-send.py arg1(mandatory) arg2(optional) arg3(optional) -arg4(optional) -arg5(optional) -arg6(optional)
+              arg1: Module name (example: connectivity_wifi_disable etc)
+              arg2: Command Key:Value pair (example: "{'set': True}"                                            )
+              arg3: (-m)dBus monitor (example: -m option will enable the dBus monitoring (default set for 5sec)
+              arg4: (-t)dBus monitor timeout (example: -t option will override the dBus monitoring time)
+              arg5: (-e)Don't export dBus session (example: -e option will run export $(cat /tmp/dbus-session))
+              arg6: (-v)verbose (example: -v option to show full dBus monitor log)
+              
               Example Message:
-              python /usr/bin/adkipc-send.py connectivity wifi.enable
-              python /usr/bin/adkipc-send.py connectivity wifi.disable -e
-              python /usr/bin/adkipc-send.py connectivity wifi.enable -m -t 3
-              python ipc.py connectivity wifi.connect "{'ssid':String('vt', variant_level=1), 'password':String('Null', variant_level=1), 'auth':String('Null', variant_level=1)}"
-              python /usr/bin/adkipc-send.py led led.pattern "{'pattern': String(1, variant_level=1)}" -m
+              python /usr/bin/adkipc-send.py connectivity_wifi_enable 
+              python /usr/bin/adkipc-send.py connectivity_wifi_connect "{'ssid': 'abc', 'password': 'xyz', 'homeap': True}" -m -t 3
 Example call from other script
 adkipc_send_dir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.append(adkipc_send_dir + "adkipc-send")
 send = __import__('adkipc-send')
-send.dBusSignal("arg1", "arg2", "arg3")()
+send.dBusSignal("arg1", "arg2")()
 """
 
 import dbus
@@ -85,10 +76,13 @@ from dbus import Double
 from dbus import ObjectPath
 from dbus import Signature
 from dbus import String
-#from dbus import UTF8String
 from dbus import Struct
 from dbus import Array,ByteArray
 from dbus import Dictionary as Dict
+
+sys.path.append(os.path.abspath('/data/messages_python'))
+from messages_pb2 import AdkMessage
+
 try:
     import gobject
 except:
@@ -97,7 +91,7 @@ except:
 DBUS_MONITOR_FILE = '/data/dbus-send-response.log'
 
 class dbus_monitor(object):
-    def __init__(self, filter='/com/qualcomm/qti/adk1', timeout=5):
+    def __init__(self, filter='/com/qualcomm/qti/adk1', timeout=5, output="False"):
         self.filter = filter
         self.timeout = timeout
 
@@ -106,7 +100,7 @@ class dbus_monitor(object):
         return sig
 
     def monitor(self):
-        command = "/usr/bin/adkipc-monitor.py -w %s -f %s -t %s" % (DBUS_MONITOR_FILE, self.filter, self.timeout)
+        command = "python3 /usr/bin/adkipc-monitor.py -w %s -f %s -t %s" % (DBUS_MONITOR_FILE, self.filter, self.timeout)
         os.system(command)
 
     @staticmethod
@@ -127,7 +121,6 @@ class dbus_monitor(object):
                    dict: iterate_dict,
                    dbus.String: str,
                    str: str,
-                   int: int,
                    bool: bool,
                    float:float,
                    int: int,
@@ -149,14 +142,29 @@ class dbus_monitor(object):
 
         def iterate_dict(input_list):
             new_dict = {}
-            for key, value in list(input_list.items()):
+            for key, value in input_list.items():
                 new_key = convert_item(key)
                 new_value = convert_item(value)
                 if new_key != "key" and new_value != "Null":
                     new_dict[new_key] = new_value
             return new_dict
-
         return convert_item(payload)
+
+    def get_status(self, data):
+        if len(data):
+            items = str(data[0]['args_list'][2]['proto'])[11:-50].split(',')
+            s = []
+            if len(items) > 1:
+                for x in items:
+                    if x.startswith('['):
+                        x = x[1:]
+                        s.append(chr(int(x[10:-1])))
+                    else:
+                         s.append(chr(int(x[11:-1])))
+                s = ''.join(s)
+        ret_msg = AdkMessage()
+        ret_msg.ParseFromString(s.encode())
+        return(data[0]['args_list'][0],data[0]['args_list'][1],ret_msg)
 
 class dBusSignal(dbus.service.Object):
     """
@@ -164,10 +172,9 @@ class dBusSignal(dbus.service.Object):
     @param conn - session bus object, args -command line  parameters, object_path
     @return
     """
-    def __init__(self, arg1, arg2, arg3, object_path='/com/qualcomm/qti/adk1', event_timeout = 1):
+    def __init__(self, arg1, arg2, object_path='/com/qualcomm/qti/adk1', event_timeout = 1):
         self.arg1 = arg1
         self.arg2 = arg2
-        self.arg3 = arg3
         self.event_timeout = event_timeout
         self.data = dbus.Dictionary()
         try:
@@ -175,7 +182,12 @@ class dBusSignal(dbus.service.Object):
             self.session_bus = dbus.SessionBus()
             dbus.service.Object.__init__(self, self.session_bus, object_path)
         except KeyError:
-            print("Can't register the object-path handler for '/com/qualcomm/qti/adk1': there is already a handler - continue")
+            print ("Can't register the object-path handler for '/com/qualcomm/qti/adk1': there is already a handler - continue")
+        self.msg = AdkMessage()
+        exec("""self.data_local=%s""" % self.arg2)
+        for key, value in self.data_local.items():
+            setattr(getattr(self.msg, self.arg1), str(key), value)
+        self.payload = self.msg.SerializeToString()
 
     """
     @brief API to send the signal
@@ -196,17 +208,13 @@ class dBusSignal(dbus.service.Object):
         loop.run()
 
     """
-    @brief Covert the argument 3 payload into python dbus acceptable format
+    @brief Covert the argument 2 payload into python dbus acceptable format
     @param
-    @return data - comandline argument 3 string is coverted to python object
+    @return data - comandline argument 2 string is coverted to python object
     """
     @property
     def get_complex_arg(self):
-        if self.arg3.startswith('{'):
-            exec("""self.data=%s""" % self.arg3)
-        else:
-            exec("""self.data={%s}""" % self.arg3)
-
+        self.data['proto'] = ByteArray(self.payload, variant_level=1)
         return(self.data)
 
     """
@@ -223,8 +231,8 @@ class dBusSignal(dbus.service.Object):
     """
     @dbus.service.method('com.qualcomm.qti.adk.Events1')
     def emitMessage(self):
-        print("Message Emitter: arg1 -> %s, arg2 -> %s, and arg3 -> %s" % (self.arg1, self.arg2, self.get_complex_arg))
-        self.Message(self.arg1, self.arg2, self.get_complex_arg)
+        print("Message Emitter: arg1 -> %s, arg2 -> %s, and arg3 -> %s" % (getattr(self.msg, self.arg1).__module__.split('.')[0], getattr(self.msg, self.arg1).__module__.split('.')[1][:-4], self.arg2))
+        self.Message(getattr(self.msg, self.arg1).__module__.split('.')[0], getattr(self.msg, self.arg1).__module__.split('.')[1][:-4], self.get_complex_arg)
         return 'Message emitted'
 
     """
@@ -234,24 +242,18 @@ class dBusSignal(dbus.service.Object):
         loop.quit()
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3 or sys.argv[1] is '--h' or  sys.argv[1] is '--help' or sys.argv[1] is '-help' or  sys.argv[1] is '-h':
-        print("""ADKIPC SEND TOOL(usage) - To Emit Message onto dBus
-        python /usr/bin/adkipc-send.py arg1(mandatory) arg2(mandatory) arg3(optional) -arg4(optional) -arg5(optional) -arg6(optional) arg7(optional)
-        arg1: Manager name (example: connectivity, led, button etc)
-        arg2: Command name (example: wifi.enable, led.pattern etc)
-        arg3: Command Key:Value pair(example:'ssid':String('Null', variant_level=1),
-                                             'password':String('Null', variant_level=1),
-                                             'auth':String('Null', variant_level=1))
-        arg4: (-m)dBus monitor (example: -m option will enable the dBus monitoring (default set for 5sec)
-        arg5: (-t)dBus monitor timeout (example: -t option will override the dBus monitoring time)
-        arg6: (-e)export dBus session (example: -e option will run export $(cat /tmp/dbus-session))
-        arg7: (-v)verbose (example: -v option to show full dBus monitor log)
-        Note: Make sure you export dbus session (export $(cat /tmp/dbus-session)) before emitting any message or use -e option.
-        Example Message:
-        python /usr/bin/adkipc-send.py connectivity wifi.enable
-        python /usr/bin/adkipc-send.py connectivity wifi.disable -e
-        python /usr/bin/adkipc-send.py connectivity wifi.enable -m
-        python /usr/bin/adkipc-send.py led led.pattern "{'pattern': String(1, variant_level=1)}" -m -t 10""")
+    if len(sys.argv) < 2 or sys.argv[1] is '--h' or  sys.argv[1] is '--help' or sys.argv[1] is '-help' or  sys.argv[1] is '-h':
+        print ("""ADKIPC SEND TOOL(usage) - To Emit Message onto dBus
+              python /usr/bin/adkipc-send.py arg1(mandatory) arg2(optional) -arg3(optional) -arg4(optional) -arg5(optional) -arg6(optional)
+              arg1: Module name (example: connectivity_wifi_disable etc)
+              arg2: Command Key:Value pair - example: "{'set': True}"                                            )
+              arg3: (-m)dBus monitor (example: -m option will enable the dBus monitoring (default set for 5sec)
+              arg4: (-t)dBus monitor timeout (example: -t option will override the dBus monitoring time)
+              arg5: (-e)Don't export dBus session (example: -e option will run export $(cat /tmp/dbus-session))
+              arg6: (-v)verbose (example: -v option to show full dBus monitor log)
+              Example Message:
+              python3 /usr/bin/adkipc-send.py connectivity_wifi_enable
+              python3 /usr/bin/adkipc-send.py connectivity_wifi_connect "{'ssid': 'abc', 'password': 'xyz', 'homeap': True}" -m -t 3""")
         sys.exit()
 
     from optparse import OptionParser
@@ -260,22 +262,22 @@ if __name__ == '__main__':
                       help="Monitor dBus", metavar="dBUSMonitor")
     parser.add_option("-t", dest="monitor_timeout", action='store', default="5",
                       help="Monitor dBus for specified time period")
-    parser.add_option("-e", dest="export_dBus_session", action='store_true', default=False,
-                      help="export $(cat /tmp/dbus-session)")
+    parser.add_option("-e", dest="export_dBus_session", action='store_true', default=True,
+                      help="don't export $(cat /tmp/dbus-session)")
     parser.add_option("-v", dest="verbose", action='store_true', default=False,
                       help="Show full dBus monitor log")
 
     (options, args) = parser.parse_args()
 
     #Emit Message
-    if (len(args) == 2 or args[2] is " " or args[2] is ""):
-        arg3 = "{'key': String('Null', variant_level=1)}"
+    if (len(args) == 1 or args[1] is " " or args[1] is ""):
+        arg2 = "{'set': True}"
     else:
-        arg3 = args[2]
+        arg2 = args[1]
 
     def read_system_file(file=None):
         if file is None:
-            print("No file provided")
+            print ("No file provided")
             ret = False
         else:
             if os.path.isfile(file):
@@ -283,43 +285,49 @@ if __name__ == '__main__':
                 ret = fd.readlines()
                 fd.close()
             else:
-                print("%s not a file" % file)
+                print ("WARNING: export dbus_session failed")
+                print ("Please manually run export $(cat /tmp/dbus-session)")
                 ret = False
         return(ret)
 
     if options.export_dBus_session:
-        print("**** Setting the dBus session environment ****")
+        print ("**** Setting the dBus session environment ****")
         dbus_env = read_system_file('/tmp/dbus-session')
         if dbus_env is not False:
             address = dbus_env[0].split('=',1)
             pid = dbus_env[1].split('=')
             os.putenv(address[0],address[1].strip('\n'));os.putenv(pid[0],pid[1].strip('\n'))
         else:
-            print("Error reading /tmp/dbus-session file")
+            print ("Error: reading /tmp/dbus-session file")
 
     if options.monitor:
         sig = dbus_monitor(timeout=options.monitor_timeout).setup()
         sig.start()
         time.sleep(1)
-        dBusSignal(args[0], args[1], arg3)()
+        dBusSignal(args[0], arg2)()
         sig.join()
-        ret_mon = read_system_file(DBUS_MONITOR_FILE)
-        if ret_mon is not False:
-            ret_dbus_mon = dbus_monitor().convert_to_python(ret_mon)
-            if options.verbose:
-                print("**** Verbose Enabled ****")
-                print(ret_dbus_mon)
-            response_seq = 1
-            print("**** Message Response ****")
-            for data in range(len(ret_dbus_mon)):
-                for key, value in ret_dbus_mon[data].items():
-                    if key is "args_list":
-                        print("Response(%s) on dBUS:-> %s" % (response_seq, value))
-                        response_seq = response_seq + 1
-        else:
-            print("Error reading dBus log")
+        if options.monitor:
+            ret_mon = read_system_file(DBUS_MONITOR_FILE)
+            if ret_mon is not False:
+                try:
+                    ret_dbus_mon = dbus_monitor().convert_to_python(ret_mon)
+                except:
+                    print ("Error: No message from /com/qualcomm/qti/adk1 in dBus log file at /data/dbus-send-response.log")
+                    exit(0)
+                if options.verbose:
+                    print ("**** Verbose Enabled ****")
+                    print (ret_dbus_mon)
+
+                response_seq = 1
+                print ("**** Message Response ****")
+                for data in range(len(ret_dbus_mon)):
+                    for key, value in ret_dbus_mon[data].items():
+                        if key is "args_list":
+                            print ("Response(%s) on dBUS:-> %s" % (response_seq, value))
+                            response_seq = response_seq + 1
+                (manager,module,ret_msg) = dbus_monitor().get_status(ret_dbus_mon)
+                print ("manager = %s, module = %s, payload=%s" % (manager,module,ret_msg))
+            else:
+                print ("Error: Reading dBus monitor log")
     else:
-        dBusSignal(args[0], args[1], arg3)()
-
-
-
+        dBusSignal(args[0], arg2)()
