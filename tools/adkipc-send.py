@@ -184,6 +184,7 @@ class dBusSignal(dbus.service.Object):
         except KeyError:
             print ("Can't register the object-path handler for '/com/qualcomm/qti/adk1': there is already a handler - continue")
         self.msg = AdkMessage()
+        self.arg2=self.arg2.encode('utf-8', 'surrogateescape').decode('utf-8', 'replace')
         exec("""self.data_local=%s""" % self.arg2)
         for key, value in self.data_local.items():
             setattr(getattr(self.msg, self.arg1), str(key), value)
@@ -231,7 +232,7 @@ class dBusSignal(dbus.service.Object):
     """
     @dbus.service.method('com.qualcomm.qti.adk.Events1')
     def emitMessage(self):
-        print("Message Emitter: arg1 -> %s, arg2 -> %s, and arg3 -> %s" % (getattr(self.msg, self.arg1).__module__.split('.')[0], getattr(self.msg, self.arg1).__module__.split('.')[1][:-4], self.arg2))
+        print("Message Emitter: arg1 -> %s, arg2 -> %s, and arg3 -> %s" % (getattr(self.msg, self.arg1).__module__.split('.')[0], getattr(self.msg, self.arg1).__module__.split('.')[1][:-4], self.arg2.encode()))
         self.Message(getattr(self.msg, self.arg1).__module__.split('.')[0], getattr(self.msg, self.arg1).__module__.split('.')[1][:-4], self.get_complex_arg)
         return 'Message emitted'
 
