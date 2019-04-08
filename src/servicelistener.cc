@@ -54,8 +54,10 @@ Listener::Listener(const std::string& conname)
     : Listener(the_session_bus(), conname) {}
 
 Listener::~Listener() {
-  std::cout << "Listener::~Listener()" << std::endl;
   access_bus()->stop();
+  if (workerthread_.joinable()) {
+    workerthread_.join();
+  }
 }
 
 bool Listener::LaunchConnection() {
@@ -87,14 +89,9 @@ bool Listener::LaunchConnection() {
   bus->add_match(rule);
 
   // Create a new thread to listen on this bus
-  auto worker = std::move(std::thread{[bus]() { bus->run(); }});
-  worker.detach();
+  workerthread_ = std::move(std::thread{[bus]() { bus->run(); }});
 
-  if (StartSignalListeners() == false) {
-    return false;
-  }
-
-  return true;
+  return (StartSignalListeners());
 }
 }  // namespace ipc
 }  // namespace adk

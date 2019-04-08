@@ -130,6 +130,7 @@ class Listener : public core::dbus::Stub<Service> {
  private:
   std::shared_ptr<DBusAdkMessageSignal> commandsignal_;
   const std::string connectionname_;
+  std::thread workerthread_;
 };
 }  // namespace ipc
 }  // namespace adk
