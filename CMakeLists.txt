@@ -16,7 +16,6 @@ option(WITH_TESTS            "Enable building / running of tests"               
 
 add_subdirectory(src)
 add_subdirectory(include)
-add_subdirectory(tools)
 
 if (WITH_IPC_EXAMPLES)
   add_subdirectory(examples)

@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018, The Linux Foundation. All rights reserved.
+Copyright (c) 2018-2019, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -118,7 +118,7 @@ class Listener : public core::dbus::Stub<Service> {
     * @brief StartSignalListeners must be implemented by derived classes.
     * It will be called after dbus initialization has been completed to allow
     * initalization of the derived service. The specialized ServiceStub can
-    * listen to qsap signals that match particular set of arguments by calling
+    * listen to ADK IPC signals that match particular set of arguments by calling
     * the ListenMessageSignalWithArgs() and ListenStatusSignalWithArgs() public
     * API methods passing a callback handler.
     * The implementation of this method should not block.
