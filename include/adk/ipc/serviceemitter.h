@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018, The Linux Foundation. All rights reserved.
+Copyright (c) 2018-2019, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -41,20 +41,20 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 namespace adk {
 namespace ipc {
 /**
- * @brief Emitter is an abstract specialized class of the dbus-cpp
- * Skeleton template class to expose the qsap IQsapService1 interface of the
- * "com.qualcomm.qti.qsap1.service" on D-Bus implemented by the /com/qualcomm/qti/adk1
- * object.
+ * @brief Emitter is an abstract specialized class of the dbus-cpp Skeleton
+ * template class to expose the com.qualcomm.qti.adk.Events1 interface of the
+ * "com.qualcomm.qti.adk" service on D-Bus implemented by the
+ * /com/qualcomm/qti/adk1 object.
  * It hides the dbus-cpp layer from its derived classes, allowing connection
- * to the session bus and emision of Message and Status signals on the bus.
+ * to the session bus and emission of Message signals on the bus.
  */
 class Emitter : public Skeleton<Service> {
  public:
   ~Emitter() override = default;
 
   /**
-    * @brief LaunchQSAPConnection should be called after the specialized derived
-    * service instantiation to properly initialize the connection to the QSAP
+    * @brief LaunchConnection should be called after the specialized derived
+    * service instantiation to properly initialize the connection to the ADK IPC
     * bus. It will explicitly request a dbus connection name for this module and
     * it will generate a call to the derived service implementation of
     * StartServerService().
@@ -70,13 +70,6 @@ class Emitter : public Skeleton<Service> {
     * emited, true otherwise.
     */
   virtual bool EmitMessageSignal(const AdkMessageSignalPayload& payload) const;
-
-  /**
-    * @brief Emits Message Signal with the given payload.
-    * @param payload The arguments to this signal
-    * @return false if an error condition prevents this signal from being
-    * emited, true otherwise.
-    */
 
  protected:
   /**

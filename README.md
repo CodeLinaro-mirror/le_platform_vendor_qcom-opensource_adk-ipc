@@ -1,7 +1,11 @@
- QSAP IPC Library
+ADK IPC Library
 ===============
 
-`
+This is the underlying ADK IPC service class.
+
+It is expected that applications will make use of the adk-message-service library
+rather than interfacing directly with this ADK IPC library.
+
 Requirements
 ------------
 
@@ -20,7 +24,7 @@ cmake ../
 make
 ```
 
-The QSAP IPC library comes with some example modules that are not built by default.
+The ADK IPC library comes with some example modules that are not built by default.
 To build the modules set the WITH_IPC_EXAMPLES flag on, i.e.:
 
 ```
