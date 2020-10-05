@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018, The Linux Foundation. All rights reserved.
+Copyright (c) 2018,2021, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -30,27 +30,25 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef INCLUDE_ADK_IPC_TRAITS_H_
 #define INCLUDE_ADK_IPC_TRAITS_H_
 
-#include <core/dbus/traits/service.h>
-
 #include <string>
 
-namespace core {
-namespace dbus {
-namespace traits {
+namespace adk {
+namespace ipc {
 
-template <>
-struct Service<adk::ipc::Service> {
-  inline static const std::string& interface_name() {
-    static const std::string s{"com.qualcomm.qti.adk"};
-    return s;
-  }
-  inline static const std::string& object_path() {
-    static const std::string s{"/com/qualcomm/qti/adk1"};
-    return s;
-  }
+class Traits {
+
+ public:
+    inline static const char* interface_name() {
+        return "com.qualcomm.qti.adk.Events1";
+    }
+
+    inline static const char* object_path() {
+        return "/com/qualcomm/qti/adk1";
+    }
+
 };
-}  // namespace traits
-}  // namespace dbus
-}  // namespace core
+
+}  // namespace ipc
+}  // namespace adk
 
 #endif  // INCLUDE_ADK_IPC_TRAITS_H_
