@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018, The Linux Foundation. All rights reserved.
+Copyright (c) 2018,2020, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -28,51 +28,68 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 #include "adk/ipc/serviceemitter.h"
-
-#include <iostream>
-
-#include "adk/ipc/session-bus.h"
 #include "adk/ipc/traits.h"
-
-namespace dbus = core::dbus;
+#include <sdbus-c++/sdbus-c++.h>
 
 namespace adk {
 namespace ipc {
-Emitter::Emitter(const dbus::Bus::Ptr& bus, const std::string& conname)
-    : Skeleton<Service>(bus),
-      connectionname_(conname),
-      object_(access_service()->add_object_for_path(dbus::types::ObjectPath(
-          dbus::traits::Service<Service>::object_path()))) {}
 
-Emitter::Emitter(const std::string& conname)
-    : Emitter(the_session_bus(), conname) {}
+std::unique_ptr<sdbus::IConnection> econn;
+std::unique_ptr<sdbus::IObject> emitterObj;
+
+Emitter::Emitter(const std::string& servname)
+    : servicename_(servname) {}
 
 bool Emitter::LaunchConnection() {
-  std::cout << "Emitter::LaunchADKConnection()" << std::endl;
-  try {
-    // Request a connection name explicitly for this module
-    std::cout << "request_name_on_bus " << connectionname_ << std::endl;
-    access_bus()->request_name_on_bus(
-        connectionname_, dbus::Bus::RequestNameFlag::do_not_queue |
-                             dbus::Bus::RequestNameFlag::replace_existing);
-  } catch (const std::runtime_error& e) {
-    std::cout << e.what() << std::endl;
+    std::cout << "Emitter::LaunchADKConnection()" << std::endl;
+
+    try{
+        econn = sdbus::createSessionBusConnection(servicename_.c_str());
+        econn->enterEventLoopAsync();
+    }
+    catch(const sdbus::Error& e)
+        {
+            std::cout << "Got error " << e.getName() << " with message " << e.getMessage() << std::endl;
+        }
+
+    if(RegisterSignal())
+        return StartServerService();
+
     return false;
-  }
-  return (StartServerService());
 }
 
-bool Emitter::EmitMessageSignal(const AdkMessageSignalPayload& payload) const {
-  try {
-    object_->emit_signal<
-        Service::Interfaces::Events1::Signals::AdkMessage,
-        Service::Interfaces::Events1::Signals::AdkMessage::ArgumentType>(
-        payload);
-  } catch (const std::runtime_error& e) {
-    std::cout << e.what() << std::endl;
-    return false;
-  }
-  return true;
+bool Emitter::RegisterSignal(){
+
+    // Create emitter D-Bus object.
+    const char* objectPath = Traits::object_path();
+    emitterObj = sdbus::createObject(*econn, objectPath);
+    std::cout << "Enter Emitter::RegisterSignal() " << std::endl;
+    try{
+        // Register D-Bus signal on the emitter object, and exports the object.
+        const char* interfaceName = Traits::interface_name();
+        emitterObj->registerSignal("Message").onInterface(interfaceName).withParameters<std::string, std::string, std::map<std::string, AdkVariant>>();
+        emitterObj->finishRegistration();
+    }
+    catch(const sdbus::Error& e){
+        std::cout << "Got error " << e.getName() << " with message " << e.getMessage() << std::endl;
+        return false;
+    }
+    return true;
+}
+
+
+bool Emitter::EmitMessageSignal(std::string arg0, std::string arg1, std::map<std::string,AdkVariant> variant_map){
+
+    std::cout << "Emitter::EmitMessageSignal()" << std::endl;
+
+    try{
+        const char* interfaceName = Traits::interface_name();
+        emitterObj->emitSignal("Message").onInterface(interfaceName).withArguments(arg0,arg1,variant_map);
+    }
+    catch(const sdbus::Error& e){
+        std::cout << "Got error " << e.getName() << " with message " << e.getMessage() << std::endl;
+    }
+    return true;
 }
 
 }  // namespace ipc

@@ -2,14 +2,14 @@ cmake_minimum_required (VERSION 3.1)
 
 project(adk-ipc VERSION 0.1)
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 
 include(GNUInstallDirs)
 
 find_package(PkgConfig REQUIRED)
 
-pkg_check_modules(DBUSCPP dbus-cpp>=5.0 REQUIRED)
-message("Include Dirs: ${DBUSCPP_INCLUDE_DIRS}")
+pkg_check_modules(SDBUSCPP sdbus-c++>=0.8 REQUIRED)
+message("Include Dirs: ${SDBUSCPP_INCLUDE_DIRS}")
 
 option(WITH_IPC_EXAMPLES     "Set to ON to build adk-ipc/examples binaries"        OFF )
 option(WITH_TESTS            "Enable building / running of tests"                   ON)

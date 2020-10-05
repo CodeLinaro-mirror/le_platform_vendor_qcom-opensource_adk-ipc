@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018, The Linux Foundation. All rights reserved.
+Copyright (c) 2018,2020, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -32,8 +32,12 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <map>
 #include <string>
 #include <tuple>
+#include <vector>
+#include <iostream>
 
-#include <core/dbus/types/variant.h>
+#include <sdbus-c++/IObject.h>
+#include <sdbus-c++/IProxy.h>
+#include <sdbus-c++/Types.h>
 
 namespace adk {
 namespace ipc {
@@ -42,7 +46,7 @@ namespace ipc {
   * interface.
   */
 struct Service {
-  typedef core::dbus::types::Variant AdkVariant;
+  typedef sdbus::Variant AdkVariant;
 
   struct Interfaces {
     struct Events1 {

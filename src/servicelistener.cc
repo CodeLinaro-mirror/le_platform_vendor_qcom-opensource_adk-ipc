@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018, The Linux Foundation. All rights reserved.
+Copyright (c) 2018-2020, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -27,71 +27,50 @@ OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "adk/ipc/servicelistener.h"
-
-#include <iostream>
-
-#include <signal.h>
-#include <sys/types.h>
 #include <unistd.h>
-
-#include "adk/ipc/session-bus.h"
+#include "adk/ipc/servicelistener.h"
 #include "adk/ipc/traits.h"
-
-namespace dbus = core::dbus;
+#include <sdbus-c++/sdbus-c++.h>
 
 namespace adk {
 namespace ipc {
-Listener::Listener(const dbus::Bus::Ptr& bus, const std::string& conname)
-    : dbus::Stub<Service>(bus), connectionname_(conname) {
-  auto object = access_service()->object_for_path(
-      dbus::types::ObjectPath(dbus::traits::Service<Service>::object_path()));
-  commandsignal_ = object->get_signal<
-      Service::Interfaces::Events1::Signals::AdkMessage>();  // NOLINT
-}
 
-Listener::Listener(const std::string& conname)
-    : Listener(the_session_bus(), conname) {}
+std::unique_ptr<sdbus::IConnection> lconn;
+std::unique_ptr<sdbus::IProxy> lconnProxy;
 
-Listener::~Listener() {
-  access_bus()->stop();
-  if (workerthread_.joinable()) {
-    workerthread_.join();
-  }
-}
+Listener::Listener(const std::string& servname)
+    : servicename_(servname) {}
 
 bool Listener::LaunchConnection() {
-  std::cout << "Listener::LaunchConnection()" << std::endl;
+    std::cout << "Listener::LaunchConnection()" << std::endl;
 
-  auto bus = access_bus();
-
-  try {
-    // Request a connection name explicitly for this module.
-    std::cout << "request_name_on_bus " << connectionname_ << std::endl;
-    bus->request_name_on_bus(connectionname_,
-                             core::dbus::Bus::RequestNameFlag::not_set);
-  } catch (const std::runtime_error& e) {
-    std::cout << e.what() << std::endl;
-    return false;
-  }
-
-  // Create a generic match rule to listen to all events emitted by a
-  // QTI_ADK_PATH object, independent of sender.
-  dbus::MatchRule rule;
-  rule.type(dbus::Message::Type::signal)
-      .sender("")
-      .interface("")
-      .member("")
-      .path(dbus::types::ObjectPath(
-          dbus::traits::Service<Service>::object_path()));
-  // Add this rule to the bus
-  // (calls the low level DBus api with this matching rule).
-  bus->add_match(rule);
-
-  // Create a new thread to listen on this bus
-  workerthread_ = std::move(std::thread{[bus]() { bus->run(); }});
-
-  return (StartSignalListeners());
+    try{
+        lconn = sdbus::createSessionBusConnection(servicename_.c_str());
+        lconn->enterEventLoopAsync();
+    }
+    catch(const sdbus::Error& e){
+        std::cout << "Got error " << e.getName() << " with message " << e.getMessage() << std::endl;
+    }
+    return StartSignalListeners();
 }
+
+void Listener::ListenMessageSignalWithArgs(const Callback_t& callback, const std::string group, const std::string signal_name){
+
+    const char* objectPath = Traits::object_path();
+    lconnProxy = sdbus::createProxy(*lconn, servicename_, objectPath);
+
+    const char* interfaceName = Traits::interface_name();
+
+    lconnProxy->uponSignal("Message").onInterface(interfaceName).call(
+        [callback](std::string& arg0,std::string& arg1, std::map<std::string,AdkVariant>& variant_map){
+
+            auto msg = std::make_tuple(arg0, arg1, variant_map);
+            callback(msg);
+        }
+    );
+
+    lconnProxy->finishRegistration();
+}
+
 }  // namespace ipc
 }  // namespace adk
