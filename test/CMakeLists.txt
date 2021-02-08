@@ -6,21 +6,19 @@ set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -Wl,--no-as-needed -lpthread")
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(PROCESS_CPP process-cpp)
 
 find_package(GMock)
 find_package(Threads)
 find_package(GTest)
 
-link_directories(${DBUSCPP_LIBRARY_DIRS})
+link_directories(${SDBUSCPP_LIBRARY_DIRS})
 
 if (GTEST_FOUND)
   include_directories (
      ${DBUS_INCLUDE_DIRS}
      ${Boost_INCLUDE_DIRS}
-  ${GTEST_INCLUDE_DIRS}
-     ${PROCESS_CPP_INCLUDE_DIRS}
-   ${DBUSCPP_INCLUDE_DIRS}
+     ${GTEST_INCLUDE_DIRS}
+     ${SDBUSCPP_INCLUDE_DIRS}
 #        ../include
 #    ../src
   )
@@ -32,13 +30,12 @@ if (GTEST_FOUND)
   
   target_link_libraries(
     ${PROJECT_NAME}
-    ${DBUSCPP_LIBRARIES}
+    ${SDBUSCPP_LIBRARIES}
     ${CMAKE_THREAD_LIBS_INIT}
     ${Boost_LIBRARIES}
     ${DBUS_LIBRARIES}
     ${GMOCK_LIBRARIES}
     ${GTEST_BOTH_LIBRARIES}  
-    ${PROCESS_CPP_LIBRARIES}
        adk-ipc
 #    ${GTEST_LIBRARIES}
   )

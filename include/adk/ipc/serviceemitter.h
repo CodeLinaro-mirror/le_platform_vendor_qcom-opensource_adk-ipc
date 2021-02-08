@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018-2019, The Linux Foundation. All rights reserved.
+Copyright (c) 2018,2021, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -30,34 +30,35 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef INCLUDE_ADK_IPC_SERVICEEMITTER_H_
 #define INCLUDE_ADK_IPC_SERVICEEMITTER_H_
 
-#include <memory>
+#include <map>
 #include <string>
-
-#include <core/dbus/object.h>
-#include "adk/ipc/service.h"
-#include "adk/ipc/skeleton.h"
-#include "adk/ipc/traits.h"
+#include <sdbus-c++/Types.h>
 
 namespace adk {
 namespace ipc {
+
+typedef sdbus::Variant AdkVariant;
+
 /**
- * @brief Emitter is an abstract specialized class of the dbus-cpp Skeleton
- * template class to expose the com.qualcomm.qti.adk.Events1 interface of the
+ * @brief Emitter is an abstract specialized class to expose
+ * the com.qualcomm.qti.adk.Events1 interface of the
  * "com.qualcomm.qti.adk" service on D-Bus implemented by the
  * /com/qualcomm/qti/adk1 object.
- * It hides the dbus-cpp layer from its derived classes, allowing connection
- * to the session bus and emission of Message signals on the bus.
+ * It  allows connection to the session bus and emission of
+ * Message signals on the bus.
  */
-class Emitter : public Skeleton<Service> {
- public:
-  ~Emitter() override = default;
+class Emitter {
 
+ public:
+
+  virtual ~Emitter() = default;
   /**
     * @brief LaunchConnection should be called after the specialized derived
     * service instantiation to properly initialize the connection to the ADK IPC
     * bus. It will explicitly request a dbus connection name for this module and
     * it will generate a call to the derived service implementation of
     * StartServerService().
+    * It registers for a signal as well on the service.
     * @return false if an error condition prevents the service from being
     * successfully launched, true otherwise.
     */
@@ -65,27 +66,20 @@ class Emitter : public Skeleton<Service> {
 
   /**
     * @brief Emits Message Signal with the given payload.
-    * @param payload The arguments to this signal
+    * @param arg0 Namespace/Group of signal
+    *        arg1 Signal Name
+    *        variant_map Containing actual proto buffer
     * @return false if an error condition prevents this signal from being
     * emited, true otherwise.
     */
-  virtual bool EmitMessageSignal(const AdkMessageSignalPayload& payload) const;
+  virtual bool EmitMessageSignal(std::string arg0, std::string arg1, std::map<std::string,AdkVariant> variant_map);
 
  protected:
   /**
-   * @brief Constructs an instance of Emitter and connects to the
-   * bus with the specified bus/connection name.
-   * @param conname The bus/connection name used by this module.
+   * @brief Constructs an instance of Emitter
+   * @param servname Service Name to be registered
    */
-  explicit Emitter(const std::string& conname);
-
-  /**
-   * @brief Constructs an instance of Emitter and connects to the
-   * bus with the specified bus/connection name.
-   * @param bus The instance of the bus this module is connecting to.
-   * @param conname The bus/connection name used by this module.
-   */
-  Emitter(const core::dbus::Bus::Ptr& bus, const std::string& conname);
+  explicit Emitter(const std::string& servname);
 
   // Disabling copy and assignment operators
   Emitter(const Emitter&) = delete;
@@ -103,8 +97,16 @@ class Emitter : public Skeleton<Service> {
   virtual bool StartServerService() = 0;
 
  private:
-  core::dbus::Object::Ptr object_;
-  const std::string connectionname_;
+  const std::string servicename_;
+
+  /**
+    * @brief Registers signal on the bus for emitters with parameters
+    *        defined for a payload for any adk-ipc signal
+    * @param None
+    * @return false if registration fails, true otherwise.
+    */
+  virtual bool RegisterSignal();
+
 };
 }  // namespace ipc
 }  // namespace adk

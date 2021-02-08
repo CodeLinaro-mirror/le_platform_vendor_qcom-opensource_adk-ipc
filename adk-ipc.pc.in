@@ -2,7 +2,7 @@ Name: adk-ipc
 Description: QTI ADK Configuration library
 Version: @PROJECT_VERSION@
 
-Requires: dbus-cpp
+Requires: sdbus-c++
 
 prefix=@CMAKE_INSTALL_PREFIX@
 includedir=@CMAKE_INSTALL_FULL_INCLUDEDIR@

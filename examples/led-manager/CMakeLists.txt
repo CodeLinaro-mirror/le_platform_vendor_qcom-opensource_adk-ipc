@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.0)
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 
 add_executable(
   led-manager
@@ -10,7 +10,6 @@ add_executable(
 target_link_libraries(
   led-manager
   adk-ipc
-  ${PROCESS_CPP_LIBRARIES}
   ${CMAKE_THREAD_LIBS_INIT}  
 )
 
