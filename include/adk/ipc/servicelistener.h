@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018-2020, The Linux Foundation. All rights reserved.
+Copyright (c) 2018-2021, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -30,16 +30,20 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef INCLUDE_ADK_IPC_SERVICELISTENER_H_
 #define INCLUDE_ADK_IPC_SERVICELISTENER_H_
 
-#include "adk/ipc/service.h"
+#include <map>
+#include <string>
+#include <tuple>
+#include <sdbus-c++/Types.h>
 
 typedef sdbus::Variant AdkVariant;
 typedef std::tuple<std::string, std::string,
                              std::map<std::string, AdkVariant>> AdkMessageSignalPayload;
 
-typedef std::function<void(AdkMessageSignalPayload &)> Callback_t;
-
 namespace adk {
 namespace ipc {
+
+typedef std::function<void(AdkMessageSignalPayload &)> Callback_t;
+
 /**
  * @brief Listener is an abstract specialized class
  * to proxy "/com/qualcomm/qti/adk1" D-Bus objects on the bus.
@@ -49,10 +53,9 @@ namespace ipc {
 
 class Listener {
 
- private:
-    const std::string servicename_;
-
  public:
+
+  virtual ~Listener() = default;
 
   /**
     * @brief LaunchConnection should be called after the specialized derived
@@ -68,11 +71,9 @@ class Listener {
    * @brief ListenMessageSignalWithArgs allows clients to subscribe listeners
    * to specific Message signals
    * @param callback The callback to be invoked when the signal is emitted.
-   * @param group Namespace/Group of signal
-   *        signal_name Signal Name
    * @return None
    */
-  virtual void ListenMessageSignalWithArgs(const Callback_t& callback, const std::string group, const std::string signal_name);
+  virtual void ListenMessageSignalWithArgs(const Callback_t& callback);
 
  protected:
   /**
@@ -95,7 +96,8 @@ class Listener {
     */
   virtual bool StartSignalListeners() = 0;
 
-  virtual ~Listener() = default;
+ private:
+  const std::string servicename_;
 
 };
 }  // namespace ipc

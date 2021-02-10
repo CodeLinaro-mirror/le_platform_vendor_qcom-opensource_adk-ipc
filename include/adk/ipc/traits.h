@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018,2020, The Linux Foundation. All rights reserved.
+Copyright (c) 2018,2021, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -39,13 +39,11 @@ class Traits {
 
  public:
     inline static const char* interface_name() {
-        const char* s = "com.qualcomm.qti.adk.Events1";
-        return s;
+        return "com.qualcomm.qti.adk.Events1";
     }
 
     inline static const char* object_path() {
-        const char* s = "/com/qualcomm/qti/adk1";
-        return s;
+        return "/com/qualcomm/qti/adk1";
     }
 
 };

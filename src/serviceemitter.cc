@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018,2020, The Linux Foundation. All rights reserved.
+Copyright (c) 2018,2021, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -27,6 +27,10 @@ OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+#include <map>
+#include <string>
+#include <iostream>
+
 #include "adk/ipc/serviceemitter.h"
 #include "adk/ipc/traits.h"
 #include <sdbus-c++/sdbus-c++.h>
@@ -43,17 +47,17 @@ Emitter::Emitter(const std::string& servname)
 bool Emitter::LaunchConnection() {
     std::cout << "Emitter::LaunchADKConnection()" << std::endl;
 
-    try{
+    try {
         econn = sdbus::createSessionBusConnection(servicename_.c_str());
         econn->enterEventLoopAsync();
     }
-    catch(const sdbus::Error& e)
-        {
-            std::cout << "Got error " << e.getName() << " with message " << e.getMessage() << std::endl;
-        }
+    catch(const sdbus::Error& e) {
+        std::cout << "Got error " << e.getName() << " with message " << e.getMessage() << std::endl;
+    }
 
-    if(RegisterSignal())
+    if (RegisterSignal()) {
         return StartServerService();
+    }
 
     return false;
 }
@@ -64,13 +68,13 @@ bool Emitter::RegisterSignal(){
     const char* objectPath = Traits::object_path();
     emitterObj = sdbus::createObject(*econn, objectPath);
     std::cout << "Enter Emitter::RegisterSignal() " << std::endl;
-    try{
+    try {
         // Register D-Bus signal on the emitter object, and exports the object.
         const char* interfaceName = Traits::interface_name();
         emitterObj->registerSignal("Message").onInterface(interfaceName).withParameters<std::string, std::string, std::map<std::string, AdkVariant>>();
         emitterObj->finishRegistration();
     }
-    catch(const sdbus::Error& e){
+    catch(const sdbus::Error& e) {
         std::cout << "Got error " << e.getName() << " with message " << e.getMessage() << std::endl;
         return false;
     }

@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018-2020, The Linux Foundation. All rights reserved.
+Copyright (c) 2018-2021, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -27,6 +27,11 @@ OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+#include <map>
+#include <string>
+#include <tuple>
+#include <iostream>
+
 #include <unistd.h>
 #include "adk/ipc/servicelistener.h"
 #include "adk/ipc/traits.h"
@@ -44,17 +49,17 @@ Listener::Listener(const std::string& servname)
 bool Listener::LaunchConnection() {
     std::cout << "Listener::LaunchConnection()" << std::endl;
 
-    try{
+    try {
         lconn = sdbus::createSessionBusConnection(servicename_.c_str());
         lconn->enterEventLoopAsync();
     }
-    catch(const sdbus::Error& e){
+    catch(const sdbus::Error& e) {
         std::cout << "Got error " << e.getName() << " with message " << e.getMessage() << std::endl;
     }
     return StartSignalListeners();
 }
 
-void Listener::ListenMessageSignalWithArgs(const Callback_t& callback, const std::string group, const std::string signal_name){
+void Listener::ListenMessageSignalWithArgs(const Callback_t& callback) {
 
     const char* objectPath = Traits::object_path();
     lconnProxy = sdbus::createProxy(*lconn, servicename_, objectPath);

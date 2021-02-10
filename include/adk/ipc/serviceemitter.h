@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2018,2020, The Linux Foundation. All rights reserved.
+Copyright (c) 2018,2021, The Linux Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -30,10 +30,14 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef INCLUDE_ADK_IPC_SERVICEEMITTER_H_
 #define INCLUDE_ADK_IPC_SERVICEEMITTER_H_
 
-#include "adk/ipc/service.h"
+#include <map>
+#include <string>
+#include <sdbus-c++/Types.h>
 
 namespace adk {
 namespace ipc {
+
+typedef sdbus::Variant AdkVariant;
 
 /**
  * @brief Emitter is an abstract specialized class to expose
@@ -43,12 +47,11 @@ namespace ipc {
  * It  allows connection to the session bus and emission of
  * Message signals on the bus.
  */
-class Emitter : public Service{
-
- private:
-    const std::string servicename_;
+class Emitter {
 
  public:
+
+  virtual ~Emitter() = default;
   /**
     * @brief LaunchConnection should be called after the specialized derived
     * service instantiation to properly initialize the connection to the ADK IPC
@@ -60,14 +63,6 @@ class Emitter : public Service{
     * successfully launched, true otherwise.
     */
   virtual bool LaunchConnection();
-
-  /**
-    * @brief Registers signal on the bus for emitters with parameters
-    *        defined for a payload for any adk-ipc signal
-    * @param None
-    * @return false if registration fails, true otherwise.
-    */
-  virtual bool RegisterSignal();
 
   /**
     * @brief Emits Message Signal with the given payload.
@@ -101,7 +96,16 @@ class Emitter : public Service{
     */
   virtual bool StartServerService() = 0;
 
-  virtual ~Emitter() = default;
+ private:
+  const std::string servicename_;
+
+  /**
+    * @brief Registers signal on the bus for emitters with parameters
+    *        defined for a payload for any adk-ipc signal
+    * @param None
+    * @return false if registration fails, true otherwise.
+    */
+  virtual bool RegisterSignal();
 
 };
 }  // namespace ipc
